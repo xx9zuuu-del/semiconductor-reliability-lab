@@ -1,0 +1,18 @@
+.series h2{margin:0;overflow-wrap:anywhere}
+.series .scroll{margin:18px 0;max-height:54vh}
+.series th,.series td{padding:8px 10px}
+.series td:first-child{width:74px}
+.series td:nth-child(2){width:92px}
+.series td:nth-child(2) button{padding:3px 9px}
+.series td button+button{margin-left:4px}
+.series button:disabled{cursor:not-allowed}
+.series td input:not([type=checkbox]),#seriesUnit{padding:4px 8px;width:90px}
+.series td input:disabled{background:#f1f4f7;border-color:#e2eaf0}
+.series tr:has(input[type=checkbox]:not(:checked)){background:#f8fafc;color:#60778c}
+.series tr:has(input[type=checkbox]:not(:checked)) .link{color:#536e82}
+.series .seriesNote{white-space:normal;text-align:left;font-weight:400;min-width:120px}
+.series .seriesNote span{margin:2px 0;white-space:nowrap}
+.seriesChanges{background:#f0f6fb;border-radius:8px;padding:12px 16px;max-height:21vh;overflow:auto}
+.seriesChanges div{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.seriesChanges span{border-radius:5px;background:white;padding:2px 7px}
+@media(max-width:800px){.series .push{margin-left:0}.series .row{gap:8px}.series td,.series th{padding:6px 7px}}

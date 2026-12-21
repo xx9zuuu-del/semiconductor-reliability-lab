@@ -1,0 +1,13 @@
+button.remove{color:#a83135;border:none;background:transparent}
+button.remove:hover,button.erase:hover{background:#ffefef;color:#8b1a24}
+button.erase{background:#ab3038;color:white;border-color:#ab3038}
+#grid tr:has(.expandModel){background:#edf5fa}
+#grid .trialName{font-weight:500;color:#24485c;white-space:normal;text-align:left;max-width:420px}
+#grid td:last-child{text-align:right}
+#trialChecks label{background:#f1f6fa;padding:6px 12px;border-radius:7px}
+#trialComparison td:nth-child(2){white-space:normal;min-width:150px}
+#trialComparison td:nth-child(n+4){text-align:right}
+#criteria #ruleSource{width:250px}
+#ruleError{color:#a83135}
+#criteria details{border-top:1px solid #e3eaf0;padding:12px 0}
+#criteria summary{font-weight:600;margin-bottom:9px}

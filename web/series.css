@@ -1,0 +1,38 @@
+.trialNav{margin:0 0 13px;gap:18px;color:#46637a}
+.trialNav .switch{background:#e2ebf1}
+.trialNav button{padding:5px 15px}
+.milestones{display:flex;overflow-x:auto;border-bottom:1px solid #e3ebf2}
+.milestones>div{flex:1 0 auto;display:flex;align-items:center;gap:14px;padding:16px 18px;color:#50677c}
+.milestones b{color:#173954;font-size:16px}
+.milestones strong{color:#ad3035;margin-left:8px}
+.milestones .link{margin-left:auto;font-size:13px;font-weight:500}
+.milestones>div+div{border-left:1px solid #dee7ef}
+.stageNum{color:#126962;background:#e0f2ef;border-radius:50%;width:30px;height:30px;text-align:center;line-height:30px;font-weight:650}
+.sampleSearch{gap:10px}.trialReadings select{max-width:245px}
+.trialReadings .tools{padding:12px 17px;gap:12px}
+.trialReadings .tools input,.trialReadings .tools select{padding:6px 10px}
+#seriesScroll{max-height:max(49vh,calc(100vh - 395px));min-height:0}
+.seriesGrid{--group:64px}
+.seriesGrid thead tr:nth-child(2) th{padding:4px 5px}
+.seriesGrid th button{color:#2c526a;font-weight:600;font-size:13px;padding:3px 5px;border:0;background:none}
+.seriesGrid th button:hover{color:#07746c;text-decoration:underline}
+.seriesGrid .grouphead span{font-size:12px}
+.seriesGrid td.reading:not(.fixed):not(.result){padding:7px clamp(8px,1.1vw,19px) 7px 8px;line-height:1.38;min-width:83px;font-size:16px}
+.seriesGrid .reading.alt:not(.flag){background:#f4fafb}
+.seriesGrid .change{font-weight:600;color:#086863;font-size:14px}
+.seriesGrid .change:not(.noRead)::before{content:"Δ ";font-family:Arial,sans-serif;font-size:12px}
+.seriesGrid td.reading{vertical-align:top}
+.seriesGrid .groupRows td:not(.fixed):not(.result),.seriesGrid .groupRows th,.seriesGrid .groupRows .result{background:#ebf4f8;padding:4px 12px;font-size:14px;color:#29516d}
+.seriesGrid .groupRows span{font:12px "Microsoft YaHei";color:#50677d}
+.seriesGrid .groupRows tr:last-child>*{border-bottom:2px solid #d4e0ea}
+.seriesGrid .noRead,.seriesGrid .pending{font-size:13px;font-weight:400;color:#7a612f}
+.seriesGrid .flag .change{color:#a73336}
+.seriesGrid sup{font:11px "Microsoft YaHei";color:#9f520c;margin-left:3px}
+.seriesGrid .result .badge{max-width:136px;word-break:break-word}
+.timeChart{padding:15px 18px 0;border-bottom:1px solid #dce7ed}
+.timeChart .row>span{color:#587388}
+.timeChart .plot{overflow-x:auto}
+.timeChart svg{display:block;width:100%;height:174px;font-size:13px;fill:#4a6578;text-anchor:middle}
+.timeChart circle:hover{fill:#174166;r:6px}
+.timeView #seriesScroll{max-height:max(46vh,calc(100vh - 535px))}
+@media(max-width:1100px){.trialReadings .tools .push{margin-left:0}.milestones>div{gap:8px;padding:12px}.trialReadings select{max-width:190px}.trialNav{gap:10px}.trialNav .row{gap:6px}}
