@@ -27,3 +27,17 @@ backup/
 backups/
 备份/
 *Codex提示词.md
+
+*.docx
+*.doc
+.trae-html-share-packages/
+.screenshots/
+
+# 本地真实样本回归与验收记录
+/test_lab_private.py
+/examples_private.py
+/ui_test.cjs
+/ui_distribution.cjs
+/qa_distribution.py
+/verify_excel.py
+/docs/验收记录.md

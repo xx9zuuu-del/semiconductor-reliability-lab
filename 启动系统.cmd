@@ -2,9 +2,11 @@
 setlocal
 cd /d "%~dp0" || exit /b 1
 set "PYTHONUTF8=1"
-if exist "D:\Anaconda\python.exe" (
-  rem Explorer does not activate Conda. Use the DLLs shipped with this Python.
-  set "PATH=D:\Anaconda\Library\bin;%PATH%"
+rem Explorer does not activate Conda. The project venv also uses its SQLite DLL.
+if exist "D:\Anaconda\Library\bin\sqlite3.dll" set "PATH=D:\Anaconda\Library\bin;%PATH%"
+if exist ".venv\Scripts\python.exe" (
+  ".venv\Scripts\python.exe" app.py --open
+) else if exist "D:\Anaconda\python.exe" (
   "D:\Anaconda\python.exe" app.py --open
 ) else (
   python app.py --open

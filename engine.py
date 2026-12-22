@@ -222,15 +222,26 @@ def event_table(nodes,ids,attempts):
     return matrix
 
 
-def representatives(nodes,attempts,groups):
-    # 同一次测量的各列必须来自同一行。按区块导入顺序和原始行号取首次。
+def default_keys(nodes,attempts):
+    """同一阶段、同一实物的多条源行：优先原判 P，其次 *P，最后按导入顺序取首次。"""
     order={p['uid']:i for n in nodes for i,p in enumerate(n['parts'])}
-    first={}
+    def rank(t):
+        pf=str(t.get('pf') or '').strip().upper()
+        return 0 if pf=='P' else 1 if pf=='*P' else 2
+    best={}
     for t in sorted(attempts,key=lambda t:(order[t['key'].rsplit('-',1)[0]],t['line'])):
-        first.setdefault((t['i'],t['id']),t['key'])
+        k=(t['i'],t['id'])
+        if k not in best or rank(t)<rank(best[k]):
+            best[k]=t
+    return {k:t['key'] for k,t in best.items()}
+
+
+def representatives(nodes,attempts,groups):
+    # 同一次测量的各列必须来自同一行。默认优先原判 P，手动选用优先。
+    defaults=default_keys(nodes,attempts)
     chosen={}
     for (i,s,pk),rows in groups.items():
-        key=nodes[i]['pick'].get(s,first[i,s])
+        key=nodes[i]['pick'].get(s,defaults[i,s])
         for r in rows:
             if r['key']==key:
                 chosen[i,s,pk]=r

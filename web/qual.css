@@ -1,0 +1,25 @@
+.qGrid{display:grid;gap:12px 18px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:10px 0}
+.qGrid label,.qWide{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:13px;color:#456274}
+.qGrid input,.qGrid select,.qGrid textarea,.qWide input,.qWide textarea{width:100%}
+.qGrid textarea,.qWide textarea{min-height:64px;resize:vertical}
+.qWide{margin:10px 0}
+.qSign{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}
+.qSign fieldset{border:1px solid #dbe6ed;border-radius:8px;padding:8px 12px;margin:0;display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.qSign legend{font-size:12px;color:#60778c;padding:0 4px}
+.qSign label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#60778c}
+.qSign input{width:100%}
+.qualModule{border:1px solid #c9dde6;border-radius:11px;padding:15px 18px;margin:14px 0;background:#fbfdfe}
+.qualModule h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:16px}
+.qualModule .qAuto{background:#edf8f7;border-left:3px solid #199595;padding:8px 12px;margin:8px 0;font-size:13px;color:#23495c}
+.qualModule .qSources{margin-top:8px}
+.qualModule .qSources table{white-space:normal}
+.qualModule .qSources th,.qualModule .qSources td{padding:7px 9px;font-size:13px}
+.qChecks{display:flex;flex-wrap:wrap;gap:18px;margin:8px 0}
+.qChecks label{display:inline-flex;flex-direction:row;align-items:center;gap:6px;font-size:13px;color:#23495c}
+.qEmpty{border:1px dashed #b9cfdb;border-radius:9px;padding:18px;text-align:center;color:#60778c;background:#f8fbfd}
+.qMeta small{color:#60778c}
+.qPicker{max-height:52vh;overflow:auto;border:1px solid #dce5ec;border-radius:8px;margin:10px 0}
+.qPicker table{white-space:normal}
+.qPicker td{font-size:13px}
+.qHistory a{margin-right:8px}
+@media(max-width:900px){.qSign{grid-template-columns:1fr}}

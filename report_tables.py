@@ -4,34 +4,46 @@ from openpyxl.utils import get_column_letter as col
 
 PCT='+0.00%;-0.00%;0.00%'
 NUM='0.0#####'
-DIFF='+0.0#####;-0.0#####;0'
+DIFF='\\+0.0#####;\\-0.0#####;0'
 
 
 def fx(f,v):
     return dict(f=f,v=v if v is not None else '')
 
 
-def tab(name,title,headers,width,body,alerts='',formats=None):
+def tab(name,title,headers,width,body,alerts='',formats=None,compact=False):
     if isinstance(headers,str):headers=headers.split()
     assert len(headers)==len(width) and all(len(r)<=len(headers) for r in body),name
-    rows=[[],[title],[name],[],headers]+(body or [['无记录']])
-    return dict(name=name,width=width,rows=rows,bands=[5],alerts=list(alerts),
-                formats={f'{k}6:{k}{len(rows)}':v for k,v in (formats or {}).items()})
+    start=5 if compact else 6
+    rows=[[],[title],None,headers] if compact else [[],[title],[name],[],headers]
+    rows=rows+(body or [['无记录']])
+    t=dict(name=name,width=width,rows=rows,bands=[] if compact else [5],alerts=list(alerts),
+           formats={f'{k}{start}:{k}{len(rows)}':v for k,v in (formats or {}).items()})
+    if compact:t['compact']=True
+    return t
 
 
-def grouped(t,caption,groups,marked=(),pending=()):
-    """分组标题独立于第 5 行筛选，冻结编号与两列摘要。"""
+def grouped(t,caption,groups,marked=(),pending=(),compact=False):
+    """分组标题独立于表头，冻结编号与摘要。"""
     end=col(1+len(t['width']))
-    t['rows'][2]=[caption]
-    t['rows'][3]=[None]*len(t['width'])
-    t.update(merge=['B2:'+end+'2','B3:'+end+'3'],groups=[],marked=marked,pending=pending)
-    x=2
-    for text,n in groups:
-        t['rows'][3][x-2]=text
-        if n>1:t['merge'].append(f'{col(x)}4:{col(x+n-1)}4')
-        t['groups'].append([x-1,n])
-        x+=n
-    assert x==len(t['width'])+2
+    n=len(t['width'])
+    if compact:
+        t['rows'][2]=[None]*n
+        row=2;merge_row=3
+        merges=['B2:'+end+'2']
+    else:
+        t['rows'][2]=[caption]
+        t['rows'][3]=[None]*n
+        row=3;merge_row=4
+        merges=['B2:'+end+'2','B3:'+end+'3']
+    pos=0;meta=[]
+    for text,count in groups:
+        t['rows'][row][pos]=text
+        if count>1:merges.append(f'{col(pos+2)}{merge_row}:{col(pos+1+count)}{merge_row}')
+        meta.append([pos+1,count])
+        pos+=count
+    assert pos==n,(pos,n)
+    t.update(merge=merges,groups=meta,marked=marked,pending=pending)
     return t
 
 
@@ -61,30 +73,12 @@ def measurement_table(g,a,indices,kind,title,ref,pct):
     source={r['rid']:r for rs in records.values() for r in rs}
     ids=[s for s in a['ids'] if any((s,i) in attempts for i in indices)]
     names={i:stage(a['stats'][i],kind) for i in indices}
-    groups=[('器件',3)]
-    headers=['编号','仪器原判','异常阶段']
-    widths=[13,18,18]
-    body=[];marked=[];pending=[];formats={};extras=[]
-    for j,s in enumerate(ids,6):
-        states=[];alerts=[];other=[]
-        for i in indices:
-            rows=attempts[s,i]
-            prefix=f'M{i} '
-            state='/'.join(dict.fromkeys(t['pf'] for t in rows)) or '缺测'
-            if any(not r['confirmed'] for r in rows):state+=' 待配对'
-            event=next((t['cells'].get(s) for t in a['matrix'] if t['i']==i),None)
-            if event=='失效':state=state+' 确认失效' if rows else '确认失效'
-            states.append(state)
-            if s in a['stats'][i]['bad']:alerts.append(f'M{i}')
-            if len(rows)>1:
-                key=g['nodes'][i]['pick'].get(s,rows[0]['key'])
-                for t in rows:
-                    cells='  '.join(r['param']+' '+r['text'] for r in records[t['key']])
-                    other.append(prefix+('选用 ' if t['key']==key else '')+f"行{t['line']} {t['pf']}  {cells}")
-        if alerts:marked.append(f'D{j}')
-        if any('待配对' in t for t in states):pending.append(f'C{j}')
-        body.append([s,' / '.join(states),'、'.join(alerts)])
-        extras.append('\n'.join(other))
+    bad_ids={s for i in indices for s in a['stats'][i]['bad']}
+    groups=[('器件',1)]
+    headers=['编号']
+    widths=[13]
+    body=[[s] for s in ids]
+    marked=[];pending=[];formats={};passed=[];failed=[]
     present={r['pk'] for r in source.values()}
     for p in a['params']:
         pk=p['pk']
@@ -104,7 +98,7 @@ def measurement_table(g,a,indices,kind,title,ref,pct):
                 widths.append(16)
                 y=col(len(headers)+1)
                 formats[y]=PCT if pct else DIFF
-            for j,line in enumerate(body,6):
+            for j,line in enumerate(body,5):
                 r=selected.get((line[0],i,pk))
                 value=r['current'] if r else None
                 if r and r['rid'] and value is None:value=source[r['rid']]['text']
@@ -127,43 +121,38 @@ def measurement_table(g,a,indices,kind,title,ref,pct):
                 line.append(fx(f'IF(COUNT({left},{right})=2,{expr},"")',v if v is not None else '不可计算'))
                 if cmp['degradation']=='退化超限':marked.append(y+str(j))
         groups.append((parameter(p),len(headers)-start))
-    if any(extras):
-        groups.append(('重测原始记录',1));headers.append('阶段、来源行、原判及全部测次');widths.append(76)
-        for line,info in zip(body,extras):line.append(info)
-    caption='     '.join(f'M{i}  {names[i]}  '+a['stats'][i]['date'][:10] for i in indices)
-    return grouped(tab('测量表',title,headers,widths,body,formats=formats),caption,groups,marked,pending)
+    conclusion=col(len(widths)+2)
+    headers.append(None)
+    widths.append(10.63)
+    groups.append(('结论',1))
+    for j,line in enumerate(body,5):
+        verdict='FAIL' if line[0] in bad_ids else 'PASS'
+        line.append(verdict)
+        (failed if verdict=='FAIL' else passed).append(conclusion+str(j))
+    t=tab('测量表',title,headers,widths,body,formats=formats,compact=True)
+    grouped(t,'',groups,marked,pending,compact=True)
+    t.update(passed=passed,failed=failed,freeze=(2,4,'C5'),filter=False,paperSize=8,fitToHeight=0,
+             printRows='$1:$4',printCols='$B:$B')
+    t['merge'].append(conclusion+'3:'+conclusion+'4')
+    return t
 
 
 def failure_table(a,indices,kind,title,stamp,report_id):
-    groups=[('测量',3),('按编号去重',5),('实物事件',1)]
-    headers=['阶段','实测编号','测量次数','仪器 F 数','超规','退化超限','异常合计','异常占比','确认失效']
-    widths=[28,14,14,13,12,15,15,15,15]
-    matrix={t['i']:t for t in a['matrix']}
-    if kind=='step':
-        groups[-1]=('实物事件',2)
-        headers.append('累计失效');widths.append(14)
-    groups.append(('复核',2))
-    headers.extend(['异常编号','确认失效编号']);widths.extend([39,22])
+    groups=[('测量',2),('测试结果',5)]
+    headers=['阶段','样品数','超规','退化超限','异常合计','异常占比','异常编号']
+    widths=[12.54,14,12,15,15,15,39]
     rows=[];marked=[]
-    all_bad=set();all_failed=set();all_f=set()
-    for j,i in enumerate(indices,6):
+    for j,i in enumerate(indices,5):
         s=a['stats'][i]
-        instrument={t['id'] for t in a['attempts'] if t['i']==i and 'F' in t['pf'].upper()}
         spec={r['id'] for r in a['records'] if r['i']==i and r['spec']=='超规'}
         drift={r['id'] for r in a['comparisons'] if r['i']==i and any(
             r[key]['degradation']=='退化超限' for key in ('adj','initial','ref'))}
-        step=matrix.get(i)
-        failed=[k for k,v in step['cells'].items() if v=='失效'] if step else []
         bad=set(s['bad'])
-        all_bad.update(bad);all_failed.update(failed);all_f.update(instrument)
-        ratio=fx(f'IF(C{j}>0,H{j}/C{j},"")',len(bad)/s['ids'] if s['ids'] else '')
-        row=[f'M{i}  '+stage(s,kind),s['ids'],s['total'],len(instrument),len(spec),len(drift),len(bad),ratio,len(failed)]
-        if kind=='step':row.append(len(all_failed))
-        row.extend(['、'.join(sid for sid in a['ids'] if sid in bad),'、'.join(failed)])
-        if bad:marked.append(f'H{j}')
-        if failed:marked.append(f'J{j}')
-        rows.append(row)
-    complete=all(t['confirmed'] for t in a['attempts'] if t['i'] in indices)
-    total=f"仪器 F {len(all_f)} 颗，异常 {len(all_bad)} 颗，确认失效 {len(all_failed)} 颗" if complete else '部分编号未配对，按阶段统计'
-    note=f"{total}    {stamp}    {report_id}"
-    return grouped(tab('失效汇总',title,headers,widths,rows,formats={'I':'0.00%'}),note,groups,marked)
+        ratio=fx(f'IF(C{j}>0,F{j}/C{j},"")',len(bad)/s['ids'] if s['ids'] else '')
+        rows.append([stage(s,kind),s['ids'],len(spec),len(drift),len(bad),ratio,
+                     '、'.join(sid for sid in a['ids'] if sid in bad) or None])
+        if bad:marked.append(f'F{j}')
+    t=tab('失效汇总',title,headers,widths,rows,formats={'G':'0.00%'},compact=True)
+    grouped(t,'',groups,marked,compact=True)
+    t.update(filter=False,freeze=None,paperSize=9,fitToHeight=0,printRows='$1:$4',printCols='$B:$C')
+    return t

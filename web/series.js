@@ -148,7 +148,7 @@ function readingCell(sample,p,i,k){
   value='—';info.push('选用行缺项');
  }else{
   value=r.current==null?st.original.get(r.rid)||'—':fmt(r.current);
-  if(r.count>1)info.push((r.selected?'手动选用':'默认首次')+'，原始行 '+r.lines);
+  if(r.count>1)info.push((r.selected?'手动选用':'默认选用')+'，原始行 '+r.lines);
   if(i){
    if(cmp.d!=null)change=st.pct?(cmp.rate==null?'不可计算':rate(cmp.rate)):diff(cmp.d);
    else change=cmp.reason==='配对待核实'?'待配对':'—';

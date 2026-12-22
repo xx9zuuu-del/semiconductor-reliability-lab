@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 from store import database,preview,import_group,now,edit,identifiers,get
 from report import export
 
-OUT=Path(__file__).resolve().parent/'outputs'/'R08'
+OUT=Path(__file__).resolve().parent/'outputs'/'demo'
 
 
 def sample(tag,idx,values,condition='VR=10V',upper='≤1.50mA',lower='-'):
@@ -58,15 +58,8 @@ def main():
                 for f,data in fs:(root/f).write_bytes(data)
                 g=ingest(db,fs,name);db.commit()
                 g=configure(db,g)
-                if name!='顺序模拟':
-                    (OUT/(name+'.xlsx')).write_bytes(export(g,0,len(g['nodes'])-1,'SIM-'+str(g['v']),now(),'01','full'))
-                    print(name,'OK',flush=True)
-            fs=[(str(p),p.read_bytes()) for p in Path('原始数据').rglob('*66048*.csv')]
-            if fs:
-                g=ingest(db,fs,'顺序试验',group='IQC');db.commit()
-                g=edit(db,g['id'],dict(v=g['v'],op='批次',reason='文件名，测试库模拟确认同号，非正式结论',batch=g['nodes'][0]['parts'][0]['info']['batch'],status='已知'))
-                (OUT/'顺序试验.xlsx').write_bytes(export(g,1,2,'TEST-'+str(g['v']),now(),'29','full'))
-                print('顺序试验 OK')
+                (OUT/(name+'.xlsx')).write_bytes(export(g,0,len(g['nodes'])-1,'SIM-'+str(g['v']),now(),'01','full'))
+                print(name,'OK',flush=True)
 
 
 if __name__=='__main__':main()

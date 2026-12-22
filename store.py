@@ -27,6 +27,9 @@ def database(path):
             CREATE TABLE IF NOT EXISTS versions(v INTEGER PRIMARY KEY,gid TEXT,stamp TEXT,action TEXT,reason TEXT,body TEXT);
             CREATE INDEX IF NOT EXISTS bygroup ON versions(gid,v);
             CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY,gid TEXT,v INTEGER,stamp TEXT,content BLOB);
+            CREATE TABLE IF NOT EXISTS qual_drafts(model TEXT PRIMARY KEY,stamp TEXT,body TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS qual_reports(id TEXT PRIMARY KEY,model TEXT,stamp TEXT,body TEXT NOT NULL,content BLOB NOT NULL);
+            CREATE INDEX IF NOT EXISTS qual_by_model ON qual_reports(model,stamp);
             """)
             yield db
     finally:db.close()
@@ -162,6 +165,24 @@ def validate_timeline(g):
 
 def import_group(db,parts,files,cfg):
     db.execute('BEGIN IMMEDIATE')
+    return _import_group(db,parts,files,cfg)
+
+
+def import_groups(db,parts,files,configs):
+    """一次事务导入多个新建候选组，任一组失败则全部回滚。"""
+    check(isinstance(configs,list) and configs,'请选择至少一个候选组')
+    indices=[]
+    for cfg in configs:
+        check(not cfg.get('gid'),'批量导入仅用于新建试验组')
+        for a in cfg.get('items') or []:
+            check(type(a.get('index')) is int,'所选测量区段无效或重复，请重新预览')
+            indices.append(a['index'])
+    check(len(indices)==len(set(indices)),'所选测量区段无效或重复，请重新预览')
+    db.execute('BEGIN IMMEDIATE')
+    return [_import_group(db,parts,files,cfg) for cfg in configs]
+
+
+def _import_group(db,parts,files,cfg):
     if cfg.get('gid'):
         g=get(db,cfg['gid'])
         check(g['v']==cfg['v'],'组已更新，请刷新')

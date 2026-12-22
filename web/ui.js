@@ -58,10 +58,70 @@ function advancedReview(){
    $('preview').innerHTML=`<section class="card"><div class="row"><b>这组测量已有记录</b>${esc(known)}<button class="primary push" onclick="openGroup(${to})">查看对比</button><button onclick="showImportOptions()">继续复核来源</button></div></section>`;
    return
  }
- showImportOptions()
+ if(choice.length>1)batchReview();else showImportOptions()
 }
 function showImportOptions(){
- $('preview').innerHTML=`<section class="card"><div class="row">${err.length?badge(err.length+' 个异常提示'):''}${esc(err.join(' / '))}<label>候选组<select id="cg" onchange="review()">${options(choice.map(x=>x.k+' （'+x.ids.length+'）'),0)}</select></label><label>入库目标<select id="dest" onchange="review()">${options(['新建样品组',...groups.map(t=>t.task+' / '+t.group+' / '+t.model)])}</select></label>${canSeriesImport()?'<button class="push" onclick="seriesReview()">返回多阶段导入</button>':canQuickImport()?'<button class="push" onclick="quickReview(0,1)">返回前后测</button>':''}</div><div id="review"></div></section>`;review()
+ $('preview').innerHTML=`<section class="card"><div class="row">${err.length?badge(err.length+' 个异常提示'):''}${esc(err.join(' / '))}<label>候选组<select id="cg" onchange="review()">${options(choice.map(x=>x.k+' （'+x.ids.length+'）'),0)}</select></label><label>入库目标<select id="dest" onchange="review()">${options(['新建样品组',...groups.map(t=>t.task+' / '+t.group+' / '+t.model)])}</select></label>${choice.length>1?'<button class="push" onclick="batchReview()">返回批量导入</button>':canSeriesImport()?'<button class="push" onclick="seriesReview()">返回多阶段导入</button>':canQuickImport()?'<button class="push" onclick="quickReview(0,1)">返回前后测</button>':''}</div><div id="review"></div></section>`;review()
+}
+function batchPlans(){
+ const used=new Set(groups.map(t=>t.task+' / '+t.group));
+ return choice.map(c=>{
+  const ix=c.ids,first=parts[ix[0]],model=first.info.model,batch=first.info.batch,items=[],notes=[];
+  for(const i of ix){
+   const p=parts[i];
+   if(p.duplicate){notes.push('已入库 '+p.duplicate);continue}
+   if(p.info.mixed){notes.push('组合项目须拆分');continue}
+   if(!p.ids.length){notes.push('无编号');continue}
+   if(!(batch||ix.length===1||i===ix[0]||first.sha===p.sha||first.digest===p.digest)){notes.push('未选入 '+p.label);continue}
+   items.push(i);
+   for(const w of p.warnings)notes.push(w)
+  }
+  const task=model+' 认证';
+  let n=1,group=batch||'组 '+(groups.length+1);
+  while(used.has(task+' / '+group)){n++;group=batch?batch+' ('+n+')':'组 '+(groups.length+n)}
+  used.add(task+' / '+group);
+  return {ids:ix,model,batch,task,group,items,notes:[...new Set(notes)]}
+ })
+}
+function batchReview(){
+ const plans=batchPlans();
+ $('preview').innerHTML=`<section class="card"><div class="row">${err.length?badge(err.length+' 个异常提示'):''}${err.length?esc(err.join(' / ')):''}
+ <b>识别到 ${plans.length} 个候选组</b><small>确认后一次导入所选候选组；需追加到已有试验、修改限值或指定部分编号时，点“逐组复核”。</small>
+ <button class="push" onclick="showImportOptions()">逐组复核</button></div>
+ ${table(['选入','型号 / 批次','将导入区段 / 编号','任务','组名','批次','状态','需复核'],plans.map((g,n)=>{
+  const on=!!g.items.length;
+  return [`<input type="checkbox" id="btake${n}" ${on?'checked':''} ${on?'':'disabled'}>`,
+   esc(g.model)+'<br><small>'+esc(g.batch||'无批次')+'</small>',
+   g.items.length+' / '+g.ids.length+' 段 · '+(new Set(g.items.flatMap(i=>selectedIDs(parts[i]))).size)+' 个编号',
+   field('','btask'+n,g.task),field('','bgroup'+n,g.group),field('','bbatch'+n,g.batch),
+   `<select id="bstatus${n}">${opt(statuses,g.batch?'已知':statuses[0])}</select>`,
+   (g.notes.length?g.notes.map(badge).join('<br>'):'')+(on?'':'<br>'+badge('无可用区段'))]
+ }))}
+ <div class="row"><label><input type="checkbox" id="confirm">我已核对同号实物、重测与退出情况，确认所选节点的同号关联</label><button class="primary push" id="batchCommit" onclick="commitBatch(this)">确认入库</button></div></section>`
+}
+async function commitBatch(btn){
+ const plans=batchPlans(),chosen=[],keys=new Set();
+ for(const [n,p] of plans.entries()){
+  if(!$('btake'+n)?.checked)continue;
+  const task=$('btask'+n).value.trim(),group=$('bgroup'+n).value.trim(),batch=$('bbatch'+n).value.trim(),status=$('bstatus'+n).value;
+  if(!task||!group)return alert('请填写任务和独立组名');
+  if(status==='已知'&&!batch)return alert('已知批次不能为空');
+  const key=task+' / '+group;
+  if(keys.has(key)||groups.some(t=>t.task+' / '+t.group===key))return alert('组名已存在，请选择追加或另命名：'+key);
+  if(!p.items.length)return alert(p.model+' 没有可导入的区段');
+  keys.add(key);
+  chosen.push({task,model:p.model,group,batch,status,origin:'文件名候选经导入复核',confirm:$('confirm').checked,
+   reason:$('confirm').checked?'批量导入并确认同号实物':'批量导入候选组，实物对应待核',
+   items:p.items.map(i=>{const t=parts[i];return {index:i,sha:t.sha,direction:t.direction,columns:t.columns,include:t.include,template:t.template,reuse:t.reuse,label:t.label}})})
+ }
+ if(!chosen.length)return alert('请选择至少一个候选组');
+ const fd=form();fd.append('config',JSON.stringify({groups:chosen}));
+ btn.disabled=true;
+ try{
+  const r=await api('import-batch',fd);
+  await home();
+  msg('已导入 '+r.groups.length+' 个候选组');
+ }finally{btn.disabled=false}
 }
 const indices=()=>choice[Number($('cg')?.value??0)].ids;
 const selectedIDs=p=>p.include?.length?p.include:p.ids;
@@ -172,10 +232,12 @@ function saveNodes(){
 function sourceRows(rows){
  const t=rows[0];
  if(rows.length<2||!t.confirmed)return rows.map(r=>r.line).join(', ');
+ const rank=r=>{const p=String(r.pf||'').trim().toUpperCase();return p==='P'?0:p==='*P'?1:2};
+ let def=0;for(let j=1;j<rows.length;j++)if(rank(rows[j])<rank(rows[def]))def=j;
  const selected=g.nodes[t.i].pick[t.id]||'';
  return `<select aria-label="${esc('M'+t.i+' '+t.id+' 选用源行')}" onchange="chooseRow(${a.attempts.indexOf(t)},this)">${rows.map((r,j)=>{
-  const key=j?r.key:'';
-  return `<option value="${esc(key)}" ${selected===key?'selected':''}>${r.line} 行 · ${esc(r.pf)}${j?'':'（首次）'}</option>`
+  const key=j===def?'':r.key,isSel=selected?selected===r.key:j===def;
+  return `<option value="${esc(key)}" ${isSel?'selected':''}>${r.line} 行 · ${esc(r.pf)}${j===def?'（默认）':''}</option>`
  }).join('')}</select>`
 }
 function chooseRow(index,select){

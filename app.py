@@ -1,13 +1,16 @@
 import argparse,json,os,threading,webbrowser,shutil
 from pathlib import Path
 from datetime import datetime
+from urllib.parse import quote
 from flask import Flask,request,jsonify,Response
-from store import database,preview,import_group,listing,get,edit,backup,now,uid,check,identifiers,remove_record
+from store import database,preview,import_group,import_groups,listing,get,edit,backup,now,uid,check,identifiers,remove_record
 from engine import analyze,candidates
 from report import export, render_workbook
 from distribution import catalog, save_profile, curves, distribution_tabs
 from comparison import comparison,trial_metrics
 from scenarios import KINDS,scenario_kind
+from qual_report import qual_load, save_draft, generate_report, delete_qual_report
+from batch_report import export_batch
 
 ROOT=Path(__file__).resolve().parent
 app=Flask(__name__,static_folder='web',static_url_path='/web')
@@ -43,11 +46,15 @@ def api(op):
     try:
         with lock:
             with database(app.config['DB']) as db:
-                if op in ('preview','import'):
+                if op in ('preview','import','import-batch'):
                     files=[(f.filename,f.read()) for f in request.files.getlist('files')]
                     parts,errors=preview(db,files)
                     if op=='preview':return jsonify(parts=parts,errors=errors)
-                    g=import_group(db,parts,files,json.loads(request.form['config']))
+                    cfg=json.loads(request.form['config'])
+                    if op=='import-batch':
+                        saved=import_groups(db,parts,files,cfg.get('groups'))
+                        return jsonify(groups=[dict(id=g['id'],v=g['v']) for g in saved])
+                    g=import_group(db,parts,files,cfg)
                     return jsonify(id=g['id'],v=g['v'])
                 c=request.get_json() or {}
                 if op=='distribution':
@@ -60,6 +67,10 @@ def api(op):
                     blob=render_workbook(distribution_tabs(db,c))
                     return Response(blob,mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                                     headers={'Content-Disposition':'attachment; filename=distribution.xlsx'})
+                if op=='batch-report':
+                    blob,filename=export_batch(db,c.get('items') or [])
+                    return Response(blob,mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                    headers={'Content-Disposition':"attachment; filename=batch-summary.xlsx; filename*=UTF-8''"+quote(filename)})
                 if op=='list':
                     out=[]
                     for g in listing(db):
@@ -76,6 +87,15 @@ def api(op):
                     dst.parent.mkdir(exist_ok=True)
                     backup(path,dst)
                     return jsonify(path=str(dst))
+                if op=='qual-load':
+                    return jsonify(qual_load(db,c.get('model')))
+                if op=='qual-save':
+                    save_draft(db,c.get('model'),c.get('draft'))
+                    return jsonify(qual_load(db,c.get('model')))
+                if op=='qual-generate':
+                    return jsonify(generate_report(db,c.get('model')))
+                if op=='qual-delete':
+                    return jsonify(delete_qual_report(db,c.get('model'),c.get('id'),c.get('confirm')))
                 gid=c['id']
                 if op=='delete':return jsonify(remove_record(db,gid,c))
                 if op=='edit':
@@ -112,6 +132,16 @@ def download(rid):
         if not row:return '未找到报告',404
         return Response(row[0],mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                         headers={'Content-Disposition':f'attachment; filename="{rid}.xlsx"'})
+
+
+@app.route('/qual-report/<rid>')
+def qual_download(rid):
+    with database(app.config['DB']) as db:
+        row=db.execute('SELECT content,model,stamp FROM qual_reports WHERE id=?',(rid,)).fetchone()
+        if not row:return '未找到报告',404
+        name=f"{row['model']}-可靠性测试报告-{str(row['stamp'])[:10]}.docx"
+        return Response(row['content'],mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        headers={'Content-Disposition':f"attachment; filename=qual-report-{rid}.docx; filename*=UTF-8''{quote(name)}"})
 
 
 if __name__=='__main__':

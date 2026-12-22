@@ -4,7 +4,21 @@ button.erase{background:#ab3038;color:white;border-color:#ab3038}
 #grid tr:has(.expandModel){background:#edf5fa}
 #grid .trialName{font-weight:500;color:#24485c;white-space:normal;text-align:left;max-width:420px}
 #grid td:last-child{text-align:right}
-#trialChecks label{background:#f1f6fa;padding:6px 12px;border-radius:7px}
+.trialPicker h2{margin:4px 0 20px}
+.trialTools{gap:9px}
+.trialTools input[type=search]{width:280px;flex:1 1 245px;max-width:390px}
+.trialTools button{padding:6px 12px}
+.trialTools button[hidden]{display:none}
+.trialTools select{max-width:min(265px,100%)}
+.trialTools label,.trialTools input[type=checkbox],#trialChecks label,#trialChecks input{cursor:pointer}
+.trialTools button:disabled,.trialFooter button:disabled{cursor:default}
+#trialComparison .scroll{max-height:calc(90vh - 265px);min-height:95px;margin:16px 0}
+#trialComparison :is(td,th){padding:9px 10px}
+#trialComparison th:nth-child(n+4){text-align:right}
+#trialComparison input{width:15px;height:15px;margin:0}
+#trialComparison tr:has(input:checked){background:#f3fafa}
+#trialComparison tr:has(input):hover{background:#e8f4f5}
+.trialFooter{color:#33536b;font-weight:500}
 #trialComparison td:nth-child(2){white-space:normal;min-width:150px}
 #trialComparison td:nth-child(n+4){text-align:right}
 #criteria #ruleSource{width:250px}
